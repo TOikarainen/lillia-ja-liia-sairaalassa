@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}*,*::before,*::after{box-sizing:border-box}</style>
+<title>Lillia ja Liia sairaalassa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one cozy screen. The game canvas is the hero, with the two players' control cards and the care chips under it. Single light nursery look on purpose. */
+:root {
+  --bg: #F1ECF7;
+  --ink: #3A2D48;
+  --soft: #6E5F80;
+  --card: #FFFFFF;
+  --line: #DCD2E8;
+  --leila: #2F9A9C;
+  --leena: #9161CC;
+  --pink: #E3608E;
+  --font-display: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+}
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  font-family: var(--font-body);
+  font-size: 17px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 18px 32px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 .l { color: var(--pink); }
+.hud { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.laughs { background: var(--card); border: 2px solid var(--line); border-radius: 999px; padding: 6px 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.btn { font-family: inherit; font-size: 1rem; font-weight: 600; border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+.btn:hover { border-color: var(--soft); }
+.btn:focus-visible, .start:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+
+.stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 3 / 2; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(58, 45, 72, 0.18); background: #6B5476; }
+canvas { display: block; width: 100%; height: 100%; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(58, 45, 72, 0.55); padding: 16px; }
+.overlay[hidden] { display: none; }
+.fsbtn { position: absolute; top: 10px; right: 10px; z-index: 5; font-family: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); background: rgba(255,255,255,0.92); border: 2px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(58,45,72,0.2); }
+.fsbtn:hover { background: #fff; border-color: var(--pink); }
+.fsbtn:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.stage.full { position: fixed; inset: 0; z-index: 100; width: 100vw; height: 100vh; max-width: none; aspect-ratio: auto; border-radius: 0; display: flex; align-items: center; justify-content: center; background: #3A2D48; }
+.stage.full canvas { width: min(100vw, 150vh); height: min(100vh, 66.667vw); }
+.stage.full .fsbtn { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+.panel { background: var(--card); border-radius: 22px; padding: clamp(16px, 3vw, 30px); max-width: 560px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { font-family: var(--font-display); font-size: clamp(1.4rem, 3.4vw, 2rem); margin: 0; text-wrap: balance; }
+.panel p { margin: 0; color: var(--soft); line-height: 1.4; }
+.babies { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1; }
+.start { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: #fff; background: var(--pink); border: 0; border-radius: 999px; padding: 12px 34px; cursor: pointer; align-self: center; box-shadow: 0 4px 0 #B8436E; }
+.start:active { transform: translateY(2px); box-shadow: 0 2px 0 #B8436E; }
+
+.players { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pcard { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; gap: 14px; align-items: center; min-width: 0; }
+.pcard .face { font-size: 2.4rem; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.pcard.leila .face { background: color-mix(in srgb, var(--leila) 22%, white); }
+.pcard.leena .face { background: color-mix(in srgb, var(--leena) 22%, white); }
+.pcard h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.pcard.leila h3 { color: var(--leila); }
+.pcard.leena h3 { color: var(--leena); }
+.pcard p { margin: 0; line-height: 1.6; }
+kbd { font-family: inherit; font-weight: 600; font-size: 0.9rem; background: var(--bg); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 7px; padding: 1px 7px; white-space: nowrap; }
+
+.care { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.care h3 { margin: 0; font-size: 1.1rem; }
+.care p { margin: 0; color: var(--soft); line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--bg); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+.chip small { color: var(--soft); font-size: 0.85rem; }
+
+@media (max-width: 640px) {
+  .players { grid-template-columns: 1fr; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="l">L</span>illia ja <span class="l">L</span>iia sairaalassa</h1>
+    <div class="hud">
+      <span class="laughs" id="laughs">❤️ Naurut yhdessä: 0</span>
+      <button class="btn" id="mute" type="button">🔊 Äänet päällä</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <button class="fsbtn" id="fs" type="button">⛶ Koko näyttö</button>
+    <canvas id="game" width="960" height="640" aria-label="Pelialue: synnytyssairaala, jossa on maitokeittiö, pesuhuone, unihuone ja perhehuone"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="panel">
+        <div class="babies">👶 👶</div>
+        <h2>Lillia ja Liia ovat juuri syntyneet!</h2>
+        <p>Äidit Leila ja Leena hoitavat vastasyntyneitä vauvoja synnytyssairaalassa. Kun vauva itkee, sen pään päällä näkyy, mitä se tarvitsee. Hakekaa oikea tavara ja viekää se vauvalle, niin vauva hymyilee.</p>
+        <button class="start" id="start" type="button">Aloita</button>
+        <p><small>Peliä pelataan näppäimistöllä, kaksi pelaajaa yhtä aikaa.</small></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="players">
+    <div class="pcard leila">
+      <div class="face">👩</div>
+      <div>
+        <h3>Äiti Leila</h3>
+        <p>Liiku: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><br>Ota ja anna: <kbd>E</kbd> tai <kbd>Välilyönti</kbd></p>
+      </div>
+    </div>
+    <div class="pcard leena">
+      <div class="face">👩‍🦱</div>
+      <div>
+        <h3>Äiti Leena</h3>
+        <p>Liiku: <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd><br>Ota ja anna: <kbd>Enter</kbd></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="care">
+    <h3>Mitä vauva tarvitsee?</h3>
+    <p>Katso vauvan pään päältä, mitä se tarvitsee. Mene tavaran luo ja paina ottonäppäintä. Mene sitten vauvan viereen ja paina uudestaan. Jos annat väärän tavaran, vauva itkee kovempaa.</p>
+    <div class="chips">
+      <span class="chip">🍼 Maito <small>maitokeittiö</small></span>
+      <span class="chip">🧷 Vaippa <small>pesuhuone</small></span>
+      <span class="chip">🦆 Kylpy <small>pesuhuone</small></span>
+      <span class="chip">🧸 Lelu <small>unihuone</small></span>
+      <span class="chip">🌙 Uni <small>unihuone</small></span>
+      <span class="chip">🤗 Syli <small>mene vauvan luo tyhjin käsin</small></span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const W = 960, H = 640;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * DPR; canvas.height = H * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const TEXT = '"Fredoka","Trebuchet MS",system-ui,sans-serif';
+
+const NEEDS = {
+  maito: { emoji: '🍼', label: 'maito' },
+  vaippa: { emoji: '🧷', label: 'vaippa' },
+  kylpy: { emoji: '🦆', label: 'kylpy' },
+  lelu: { emoji: '🧸', label: 'lelu' },
+  uni: { emoji: '🌙', label: 'uni' },
+  syli: { emoji: '🤗', label: 'syli' },
+};
+const NEED_KEYS = Object.keys(NEEDS);
+
+// ---------- House ----------
+const walls = [
+  { x: 0, y: 0, w: W, h: 10 }, { x: 0, y: H - 10, w: W, h: 10 },
+  { x: 0, y: 0, w: 10, h: H }, { x: W - 10, y: 0, w: 10, h: H },
+  { x: 314, y: 0, w: 12, h: 260 }, { x: 634, y: 0, w: 12, h: 260 },
+  { x: 0, y: 254, w: 105, h: 12 }, { x: 215, y: 254, w: 210, h: 12 },
+  { x: 535, y: 254, w: 210, h: 12 }, { x: 855, y: 254, w: 105, h: 12 },
+];
+const stations = [
+  { need: 'maito', x: 162, y: 140, label: 'Maito' },
+  { need: 'vaippa', x: 400, y: 150, label: 'Vaippa' },
+  { need: 'kylpy', x: 556, y: 150, label: 'Kylpy' },
+  { need: 'lelu', x: 718, y: 160, label: 'Lelu' },
+  { need: 'uni', x: 872, y: 160, label: 'Uni' },
+];
+
+// ---------- Characters ----------
+const players = [
+  { name: 'Leila', emoji: '👩', color: '#2F9A9C', x: 300, y: 560, held: null, actKey: 'E',
+    keys: { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], act: ['KeyE', 'Space'] }, hint: null, face: 1 },
+  { name: 'Leena', emoji: '👩‍🦱', color: '#9161CC', x: 660, y: 560, held: null, actKey: 'Enter',
+    keys: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], act: ['Enter', 'NumpadEnter'] }, hint: null, face: 1 },
+];
+const babies = [
+  { name: 'Lillia', bib: '#F28AB0', pitch: 680, x: 370, y: 440 },
+  { name: 'Liia', bib: '#F2C14E', pitch: 600, x: 590, y: 440 },
+].map((b, i) => Object.assign(b, {
+  state: 'happy', need: null, last: null, level: 1, timer: i === 0 ? 4 : 10,
+  laughT: 0, sleepT: 0, shake: 0, cryCd: 0, tx: b.x, ty: b.y, pause: 1 + i,
+}));
+
+let particles = [];
+let laughs = 0;
+let running = false;
+const laughsEl = document.getElementById('laughs');
+
+// ---------- Sound ----------
+let AC = null, muted = false;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+function tone(freq, dur, type, vol, slideTo, delay) {
+  const a = audio(); if (!a || muted) return;
+  const t = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function sndCry(p, loud) {
+  const v = loud ? 0.11 : 0.05;
+  tone(p, 0.32, 'triangle', v, p * 0.82);
+  tone(p * 1.08, 0.5, 'triangle', v, p * 0.7, 0.36);
+  if (loud) tone(p * 1.15, 0.45, 'triangle', v, p * 0.75, 0.9);
+}
+function sndLaugh(p, short) {
+  const n = short ? 2 : 4;
+  for (let i = 0; i < n; i++) tone(p * (1 + i * 0.12), 0.11, 'sine', 0.13, p * (1.25 + i * 0.12), i * 0.14);
+}
+function sndPick() { tone(640, 0.09, 'sine', 0.08, 900); }
+function sndDrop() { tone(500, 0.1, 'sine', 0.06, 330); }
+
+document.getElementById('mute').addEventListener('click', (e) => {
+  muted = !muted;
+  e.currentTarget.textContent = muted ? '🔇 Äänet pois' : '🔊 Äänet päällä';
+});
+
+// ---------- Input ----------
+const down = new Set();
+const pressed = new Set();
+const GAME_KEYS = new Set(players.flatMap(p => Object.values(p.keys).flat()));
+window.addEventListener('keydown', (e) => {
+  if (!running) {
+    if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === document.body) { e.preventDefault(); start(); }
+    return;
+  }
+  if (GAME_KEYS.has(e.code)) {
+    e.preventDefault();
+    if (!down.has(e.code)) pressed.add(e.code);
+    down.add(e.code);
+  }
+});
+window.addEventListener('keyup', (e) => { down.delete(e.code); });
+window.addEventListener('blur', () => down.clear());
+const isDown = (arr) => arr.some(k => down.has(k));
+const wasPressed = (arr) => arr.some(k => pressed.has(k));
+
+// ---------- Helpers ----------
+const rand = (a, b) => a + Math.random() * (b - a);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function hitsWall(x, y, r) {
+  for (const w of walls) {
+    const cx = Math.max(w.x, Math.min(x, w.x + w.w));
+    const cy = Math.max(w.y, Math.min(y, w.y + w.h));
+    if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true;
+  }
+  return false;
+}
+function burst(x, y, emoji, n) {
+  for (let i = 0; i < n; i++) {
+    particles.push({ x: x + rand(-18, 18), y: y + rand(-10, 6), vx: rand(-20, 20), vy: rand(-70, -40), life: rand(1.1, 1.8), max: 1.8, emoji, size: rand(16, 24) });
+  }
+}
+function pickNeed(b) {
+  const opts = NEED_KEYS.filter(k => k !== b.last);
+  return opts[Math.floor(Math.random() * opts.length)];
+}
+function nearestBaby(p) {
+  let best = null, bd = 72;
+  for (const b of babies) { const d = dist(p, b); if (d < bd) { bd = d; best = b; } }
+  return best;
+}
+function nearestStation(p) {
+  let best = null, bd = 58;
+  for (const s of stations) { const d = dist(p, s); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+
+// ---------- Actions ----------
+function act(p) {
+  const b = nearestBaby(p);
+  if (b) { care(p, b); return; }
+  const s = nearestStation(p);
+  if (s) {
+    if (p.held === s.need) { p.held = null; sndDrop(); }
+    else { p.held = s.need; sndPick(); burst(s.x, s.y - 10, '✨', 3); }
+    return;
+  }
+  if (p.held) { p.held = null; sndDrop(); }
+}
+
+function care(p, b) {
+  const given = p.held || 'syli';
+  if (b.state === 'crying') {
+    if (given === b.need) {
+      b.state = 'happy';
+      b.last = b.need; b.need = null; b.level = 1;
+      b.laughT = 2.6;
+      b.timer = rand(13, 22);
+      b.sleepT = given === 'uni' ? 8 : 0;
+      if (given !== 'syli') p.held = null;
+      laughs++;
+      laughsEl.textContent = '❤️ Naurut yhdessä: ' + laughs;
+      sndLaugh(b.pitch, false);
+      burst(b.x, b.y - 30, '❤️', 5);
+      if (given === 'kylpy') burst(b.x, b.y - 20, '🫧', 5);
+      if (given === 'lelu') burst(b.x, b.y - 20, '⭐', 3);
+    } else {
+      b.level = 2;
+      b.shake = 0.6;
+      b.cryCd = 0;
+    }
+  } else if (b.sleepT <= 0) {
+    b.laughT = Math.max(b.laughT, 1.1);
+    sndLaugh(b.pitch, true);
+    burst(b.x, b.y - 30, '💕', 1);
+  }
+}
+
+// ---------- Update ----------
+function update(dt) {
+  for (const p of players) {
+    let dx = 0, dy = 0;
+    if (isDown(p.keys.left)) dx -= 1;
+    if (isDown(p.keys.right)) dx += 1;
+    if (isDown(p.keys.up)) dy -= 1;
+    if (isDown(p.keys.down)) dy += 1;
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy), sp = 230 * dt;
+      const nx = p.x + dx / len * sp, ny = p.y + dy / len * sp;
+      if (!hitsWall(nx, p.y, 20)) p.x = nx;
+      if (!hitsWall(p.x, ny, 20)) p.y = ny;
+      if (dx) p.face = dx;
+      p.walk = (p.walk || 0) + dt * 12;
+    }
+    if (wasPressed(p.keys.act)) act(p);
+
+    const b = nearestBaby(p), s = b ? null : nearestStation(p);
+    if (b) p.hint = p.held ? 'Anna ' + NEEDS[p.held].label : 'Ota syliin';
+    else if (s) p.hint = p.held === s.need ? 'Laita takaisin' : 'Ota ' + NEEDS[s.need].label;
+    else p.hint = null;
+  }
+  pressed.clear();
+
+  for (const b of babies) {
+    b.shake = Math.max(0, b.shake - dt);
+    b.laughT = Math.max(0, b.laughT - dt);
+    if (b.state === 'happy') {
+      if (b.sleepT > 0) { b.sleepT -= dt; if (Math.random() < dt * 0.8) burst(b.x + 14, b.y - 30, '💤', 1); }
+      b.timer -= dt;
+      if (b.timer <= 0 && b.laughT <= 0 && b.sleepT <= 0) {
+        b.state = 'crying'; b.need = pickNeed(b); b.level = 1; b.cryCd = 0;
+      }
+    } else {
+      b.cryCd -= dt;
+      if (b.cryCd <= 0) { sndCry(b.pitch, b.level === 2); b.cryCd = b.level === 2 ? 1.6 : 2.6; }
+    }
+  }
+
+  particles = particles.filter(pt => (pt.life -= dt) > 0);
+  for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; }
+}
+
+// ---------- Drawing ----------
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function emoji(ch, x, y, size) {
+  ctx.font = size + 'px ' + EMOJI; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y);
+}
+function text(str, x, y, size, color, weight) {
+  ctx.font = (weight || 600) + ' ' + size + 'px ' + TEXT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function pill(str, x, y, bg, fg, size) {
+  ctx.font = '600 ' + size + 'px ' + TEXT;
+  const w = ctx.measureText(str).width + 16, h = size + 10;
+  rr(x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = bg; ctx.fill();
+  text(str, x, y + 1, size, fg);
+}
+function shadow(x, y, rx) {
+  ctx.fillStyle = 'rgba(58,45,72,0.18)';
+  ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawHouse() {
+  // Kitchen tiles
+  for (let y = 10; y < 254; y += 32) for (let x = 10; x < 314; x += 32) {
+    ctx.fillStyle = ((x + y) / 32) % 2 ? '#FFF3CF' : '#FBE6A9'; ctx.fillRect(x, y, Math.min(32, 314 - x), Math.min(32, 254 - y));
+  }
+  // Bathroom tiles
+  ctx.fillStyle = '#D5EEF6'; ctx.fillRect(326, 10, 308, 244);
+  ctx.strokeStyle = '#BFE2EE'; ctx.lineWidth = 2;
+  for (let x = 326; x < 634; x += 28) { ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, 254); ctx.stroke(); }
+  for (let y = 10; y < 254; y += 28) { ctx.beginPath(); ctx.moveTo(326, y); ctx.lineTo(634, y); ctx.stroke(); }
+  // Bedroom carpet
+  ctx.fillStyle = '#E6DBF6'; ctx.fillRect(646, 10, 304, 244);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  for (let y = 24; y < 254; y += 40) for (let x = 660 + ((y / 40) % 2) * 20; x < 950; x += 40) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+  // Family room: hospital vinyl floor
+  ctx.fillStyle = '#E2F2EF'; ctx.fillRect(10, 266, 940, 364);
+  ctx.fillStyle = 'rgba(120,170,165,0.18)';
+  for (let i = 0; i < 260; i++) { const fx = 14 + (i * 97) % 932, fy = 270 + (i * 53) % 356; ctx.fillRect(fx, fy, 3, 3); }
+  // Mothers' hospital beds
+  for (const bx of [28, 812]) {
+    rr(bx, 300, 120, 190, 14); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#9DBFD0'; ctx.lineWidth = 4; ctx.stroke();
+    rr(bx + 14, 312, 92, 40, 12); ctx.fillStyle = '#EAF4FB'; ctx.fill();
+    rr(bx + 8, 362, 104, 120, 10); ctx.fillStyle = bx < 400 ? '#BFE6E4' : '#DCCDF3'; ctx.fill();
+    ctx.fillStyle = '#9DBFD0'; ctx.fillRect(bx + 6, 492, 8, 18); ctx.fillRect(bx + 106, 492, 8, 18);
+  }
+  // Bassinets for the newborns
+  for (const b of babies) {
+    rr(b.x - 44, b.y - 30, 88, 70, 24); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+    ctx.strokeStyle = '#9ED3E6'; ctx.lineWidth = 4; ctx.stroke();
+    rr(b.x - 34, b.y + 6, 68, 28, 12); ctx.fillStyle = b.bib; ctx.globalAlpha = 0.45; ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // Hospital details
+  rr(400, 586, 160, 34, 10); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  text('🏥 Synnytysosasto', 480, 604, 15, '#C93D6F', 700);
+  emoji('💐', 905, 560, 30);
+  emoji('🎈', 60, 560, 30);
+
+  // Milk kitchen counter
+  rr(20, 18, 286, 56, 8); ctx.fillStyle = '#B9D7E3'; ctx.fill();
+  ctx.fillStyle = '#E3F1F7'; ctx.fillRect(20, 18, 286, 14);
+  emoji('🧴', 60, 50, 22); emoji('🥛', 250, 50, 24);
+  emoji('🧊', 60, 200, 26);
+  // Bathroom: tub and changing table
+  rr(482, 20, 144, 86, 34); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#9FCFE0'; ctx.lineWidth = 4; ctx.stroke();
+  rr(496, 32, 116, 62, 26); ctx.fillStyle = '#A9DDF0'; ctx.fill();
+  emoji('🫧', 520, 50, 18); emoji('🫧', 590, 70, 16);
+  rr(340, 20, 120, 70, 10); ctx.fillStyle = '#F6D3E0'; ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; rr(350, 30, 100, 50, 10); ctx.fill();
+  // Bedroom: crib and toy box
+  rr(806, 20, 134, 98, 12); ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.strokeStyle = '#B89ADB'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = '#D7C6EE'; ctx.lineWidth = 3;
+  for (let x = 822; x < 940; x += 16) { ctx.beginPath(); ctx.moveTo(x, 24); ctx.lineTo(x, 114); ctx.stroke(); }
+  rr(820, 60, 106, 50, 10); ctx.fillStyle = '#C9B3EC'; ctx.fill();
+  rr(668, 40, 100, 64, 10); ctx.fillStyle = '#F2C14E'; ctx.fill();
+  ctx.fillStyle = '#E2A92E'; ctx.fillRect(668, 40, 100, 14);
+  emoji('🪀', 696, 80, 20); emoji('🚂', 740, 80, 22);
+
+  // Walls
+  ctx.fillStyle = '#6B5476';
+  for (const w of walls) ctx.fillRect(w.x, w.y, w.w, w.h);
+
+  // Room names
+  const rooms = [['Maitokeittiö', 162, 236], ['Pesuhuone', 480, 236], ['Unihuone', 798, 236], ['Perhehuone', 480, 290]];
+  for (const [n, x, y] of rooms) text(n, x, y, 16, 'rgba(58,45,72,0.55)', 600);
+}
+
+function drawStation(s, t) {
+  const glow = players.some(p => dist(p, s) < 58);
+  rr(s.x - 30, s.y - 30, 60, 60, 16);
+  ctx.fillStyle = glow ? '#FFFFFF' : 'rgba(255,255,255,0.82)'; ctx.fill();
+  ctx.strokeStyle = glow ? '#E3608E' : 'rgba(107,84,118,0.35)'; ctx.lineWidth = glow ? 4 : 2; ctx.stroke();
+  emoji(NEEDS[s.need].emoji, s.x, s.y + Math.sin(t * 2 + s.x) * 2, 32);
+  pill(s.label, s.x, s.y + 44, 'rgba(58,45,72,0.78)', '#FFFFFF', 13);
+}
+
+function drawBaby(b, t) {
+  const sx = b.shake > 0 ? Math.sin(t * 60) * 4 : (b.state === 'crying' ? Math.sin(t * 20) * 1.2 : 0);
+  const bob = b.laughT > 0 ? Math.abs(Math.sin(t * 12)) * -6 : Math.sin(t * 3 + b.pitch) * 1.5;
+  const x = b.x + sx, y = b.y + bob;
+  shadow(b.x, b.y + 26, 24);
+  ctx.beginPath(); ctx.arc(x, y + 4, 25, 0, Math.PI * 2); ctx.fillStyle = b.bib; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  emoji('👶', x, y, 40);
+  pill(b.name, b.x, b.y + 44, b.bib, '#3A2D48', 14);
+
+  // Tears
+  if (b.state === 'crying') {
+    const n = b.level === 2 ? 3 : 1;
+    ctx.fillStyle = '#5DB7E8';
+    for (let i = 0; i < n; i++) {
+      for (const side of [-1, 1]) {
+        const ph = ((t * (b.level === 2 ? 1.8 : 1.1) + i / n + (side > 0 ? 0.5 : 0)) % 1);
+        const tx = x + side * (14 + ph * 10), ty = y - 4 + ph * 26;
+        ctx.globalAlpha = 1 - ph;
+        ctx.beginPath(); ctx.arc(tx, ty, b.level === 2 ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Mood bubble
+  let mood = '😊';
+  if (b.state === 'crying') mood = NEEDS[b.need].emoji;
+  else if (b.laughT > 0) mood = '😄';
+  else if (b.sleepT > 0) mood = '😴';
+  const by = y - 52, big = b.state === 'crying' ? 1 + (b.level === 2 ? 0.12 : 0.05) * Math.sin(t * 10) : 1;
+  ctx.save(); ctx.translate(x, by); ctx.scale(big, big);
+  ctx.fillStyle = '#FFFFFF';
+  const br = b.state === 'crying' ? 26 : 21;
+  ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-6, br - 4); ctx.lineTo(0, br + 8); ctx.lineTo(6, br - 4); ctx.fill();
+  if (b.state === 'crying') { ctx.strokeStyle = b.level === 2 ? '#E3608E' : '#F2A3BF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, br, 0, Math.PI * 2); ctx.stroke(); }
+  emoji(mood, 0, 1, b.state === 'crying' ? 32 : 26);
+  ctx.restore();
+  if (b.state === 'crying') {
+    text(b.level === 2 ? 'BUAAA!' : 'Ii-hii...', x, by - 40, b.level === 2 ? 17 : 14, b.level === 2 ? '#C93D6F' : '#8B6B98', 700);
+  }
+}
+
+function drawPlayer(p, t) {
+  const moving = isDown(p.keys.left) || isDown(p.keys.right) || isDown(p.keys.up) || isDown(p.keys.down);
+  const hop = moving ? -Math.abs(Math.sin(p.walk)) * 5 : 0;
+  shadow(p.x, p.y + 26, 22);
+  ctx.beginPath(); ctx.arc(p.x, p.y + 4 + hop, 26, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.save(); ctx.translate(p.x, p.y + hop); ctx.scale(p.face < 0 ? -1 : 1, 1); emoji(p.emoji, 0, 0, 40); ctx.restore();
+  pill(p.name, p.x, p.y + 44, p.color, '#FFFFFF', 14);
+  if (p.held) {
+    ctx.beginPath(); ctx.arc(p.x + 28, p.y - 22 + hop, 17, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = p.color; ctx.stroke();
+    emoji(NEEDS[p.held].emoji, p.x + 28, p.y - 21 + hop, 22);
+  }
+  if (p.hint) pill(p.actKey + ': ' + p.hint, p.x, p.y - 52, '#FFFFFF', '#3A2D48', 14);
+}
+
+function draw(t) {
+  ctx.clearRect(0, 0, W, H);
+  drawHouse();
+  for (const s of stations) drawStation(s, t);
+  const actors = [...babies.map(b => ({ y: b.y, d: () => drawBaby(b, t) })), ...players.map(p => ({ y: p.y, d: () => drawPlayer(p, t) }))];
+  actors.sort((a, b) => a.y - b.y).forEach(a => a.d());
+  for (const pt of particles) { ctx.globalAlpha = Math.min(1, pt.life / 0.6); emoji(pt.emoji, pt.x, pt.y, pt.size); }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) update(dt);
+  draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const overlay = document.getElementById('overlay');
+function start() {
+  if (running) return;
+  audio();
+  running = true;
+  overlay.hidden = true;
+  canvas.focus && canvas.focus();
+  sndLaugh(600, false);
+}
+document.getElementById('start').addEventListener('click', start);
+
+// ---------- Fullscreen ----------
+const stage = document.getElementById('stage');
+const fsBtn = document.getElementById('fs');
+function isNativeFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function setFull(on) {
+  stage.classList.toggle('full', on);
+  fsBtn.textContent = on ? '✕ Pois koko näytöltä' : '⛶ Koko näyttö';
+}
+fsBtn.addEventListener('click', () => {
+  if (stage.classList.contains('full')) {
+    if (isNativeFs()) {
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      try { const r = ex.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    }
+    setFull(false);
+  } else {
+    setFull(true);
+    const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+    if (req) { try { const r = req.call(stage); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  }
+  fsBtn.blur();
+});
+document.addEventListener('fullscreenchange', () => { if (!isNativeFs()) setFull(false); });
+document.addEventListener('webkitfullscreenchange', () => { if (!isNativeFs()) setFull(false); });
+window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && stage.classList.contains('full') && !isNativeFs()) setFull(false); });
+if (document.fonts && document.fonts.load) document.fonts.load('600 16px Fredoka').catch(() => {});
+})();
+</script>
+</body>
+</html>
